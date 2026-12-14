@@ -69,10 +69,24 @@ footer a{color:var(--cyan);text-decoration:none}
 #topBtn{position:fixed;right:18px;bottom:18px;width:48px;height:48px;border-radius:50%;border:none;cursor:pointer;color:#fff;font-size:1.2rem;background:linear-gradient(135deg,var(--pink),#7b2ff7);opacity:0;pointer-events:none;transition:opacity .3s;z-index:20}
 #topBtn.show{opacity:1;pointer-events:auto}
 @media(max-width:560px){nav a{margin-left:10px;font-size:.86rem}}
+
+#particles{position:fixed;inset:0;z-index:-1;pointer-events:none}
+#progress{position:fixed;top:0;left:0;height:4px;width:0;z-index:50;background:linear-gradient(90deg,var(--pink),var(--gold),var(--cyan))}
+#glow{position:fixed;width:340px;height:340px;border-radius:50%;pointer-events:none;z-index:0;background:radial-gradient(circle,#ff2e9a26,transparent 65%);transform:translate(-50%,-50%);transition:opacity .3s}
+.btn{position:relative;overflow:hidden}
+.ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.55);transform:scale(0);animation:rip .65s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+.card{position:relative}
+.card::before{content:'';position:absolute;inset:-1px;border-radius:18px;padding:1px;background:linear-gradient(135deg,var(--pink),transparent 40%,transparent 60%,var(--cyan));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .35s;pointer-events:none}
+.card:hover::before{opacity:1}
+.hero img:hover{animation:spin 1.2s ease}
+@keyframes spin{0%{transform:rotate(0) scale(1)}50%{transform:rotate(12deg) scale(1.12)}100%{transform:rotate(0) scale(1)}}
+.confetti{position:fixed;top:-12px;z-index:60;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.9}}
 </style>
 </head>
 <body>
-<div id="bg"></div>
+<div id="bg"></div><canvas id="particles"></canvas><div id="progress"></div><div id="glow"></div>
 <nav>
   <span class="brand">Nazmul Hasan</span>
   <span><a href="#about">About</a><a href="#work">Work</a><a href="#skills">Skills</a><a href="#faq">FAQ</a><button id="themeBtn" onclick="document.body.classList.toggle('light')">Light</button></span>
@@ -192,6 +206,37 @@ document.querySelectorAll('.faq button').forEach(b=>b.addEventListener('click',(
   const f=b.parentElement;f.classList.toggle('open');
   b.querySelector('span').textContent=f.classList.contains('open')?'−':'+';}));
 window.addEventListener('scroll',()=>document.getElementById('topBtn').classList.toggle('show',window.scrollY>500));
+
+// Particle background
+const cv=document.getElementById('particles'),cx=cv.getContext('2d');let W,H,pts=[];
+function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight;
+  pts=Array.from({length:Math.min(90,W/12)},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.45,vy:(Math.random()-.5)*.45,r:Math.random()*2+0.6}));}
+resize();addEventListener('resize',resize);
+(function draw(){cx.clearRect(0,0,W,H);
+  pts.forEach(a=>{a.x+=a.vx;a.y+=a.vy;if(a.x<0||a.x>W)a.vx*=-1;if(a.y<0||a.y>H)a.vy*=-1;
+    cx.beginPath();cx.arc(a.x,a.y,a.r,0,7);cx.fillStyle='rgba(0,229,255,.55)';cx.fill();});
+  for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){const a=pts[i],b=pts[j],d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(d<120){cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.strokeStyle=`rgba(255,46,154,${(1-d/120)*.28})`;cx.stroke();}}
+  requestAnimationFrame(draw);})();
+// Cursor glow + scroll progress
+const glow=document.getElementById('glow');
+addEventListener('mousemove',e=>{glow.style.left=e.clientX+'px';glow.style.top=e.clientY+'px';});
+addEventListener('scroll',()=>{const h=document.documentElement;
+  document.getElementById('progress').style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%';});
+// Button ripple
+document.querySelectorAll('.btn').forEach(b=>b.addEventListener('click',e=>{
+  const r=b.getBoundingClientRect(),s=document.createElement('span');s.className='ripple';
+  const size=Math.max(r.width,r.height);s.style.width=s.style.height=size+'px';
+  s.style.left=(e.clientX-r.left-size/2)+'px';s.style.top=(e.clientY-r.top-size/2)+'px';
+  b.appendChild(s);setTimeout(()=>s.remove(),700);}));
+// Confetti on hero logo click
+document.querySelector('.hero img').addEventListener('click',()=>{
+  const colors=['#ff2e9a','#00e5ff','#ffb347','#7b2ff7','#23c55e'];
+  for(let i=0;i<70;i++){const c=document.createElement('div');c.className='confetti';
+    c.style.left=Math.random()*100+'vw';c.style.width=c.style.height=(6+Math.random()*7)+'px';
+    c.style.background=colors[i%colors.length];c.style.borderRadius=Math.random()>.5?'50%':'2px';
+    c.style.animationDuration=(2.2+Math.random()*1.8)+'s';document.body.appendChild(c);
+    setTimeout(()=>c.remove(),4200);}});
 </script>
 </body>
 </html>
